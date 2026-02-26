@@ -99,9 +99,9 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 - [x] **Shell Exec Tool**: Sandboxed shell execution (`shell_exec`) — run curl, jq, awk, grep etc. with command blocklist (30+ patterns), env var scrubbing, system path write protection, per-user sandbox directory
 - [x] **Persistent Storage**: SQLAlchemy ORM + SQLite (conversations, messages, model configs); async engine with WAL mode and StaticPool for concurrency
 - [x] **Conversation Persistence**: Session history stored durably; multi-turn context via `DbMemory` — loads prior turns from DB, smart truncation with CJK-aware token estimation, auto-compact within token budget; both ReAct and DAG modes supported
-- [ ] **Multi-Tenant**: User registration/login (JWT), workspace isolation
-- [ ] **Project & Agent Management**: Create/configure/publish agents; bind tools, model, and prompt per project
-- [ ] **File Upload & Management**: Chat-level file upload with type/size metadata display; upload/download/associate files with tasks and agents
+- [x] **Multi-Tenant**: User registration/login (JWT), SSE token-based auth, conversation ownership validation
+- [x] **Project & Agent Management**: Create/configure/publish agents; bind tools, model, and prompt per agent; agent-aware chat endpoints resolve LLM, tools, and instructions from agent config
+- [x] **File Upload & Management**: Upload/download/delete files with per-user isolation; configurable upload directory
 
 ### v0.5 -- RAG, Knowledge & Memory
 
