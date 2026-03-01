@@ -152,22 +152,23 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 >
 > **Architecture**: Virtual Connector model — definitions stored in DB, runtime HTTP/SQL proxy (no MCP protocol overhead), export to standalone MCP Server for distribution/fork.
 
-#### v0.6.1 — Connector Entity & Manual Builder
+#### v0.6.1 — Connector Entity & Manual Builder (shipped)
 
 **Backend**
-- [ ] Connector + ConnectorAction ORM models
-- [ ] Connector CRUD API: `/api/connectors`
-- [ ] ConnectorAction CRUD API: `/api/connectors/{id}/actions`
-- [ ] `ConnectorToolAdapter` (like MCPToolAdapter): Action → BaseTool; `run()` builds HTTP request → `base_url + path` → returns response
-- [ ] Agent model `connector_ids: JSON` field
-- [ ] `_resolve_tools()` extension: load agent-bound connectors → register actions as tools
-- [ ] Database migration
+- [x] Connector + ConnectorAction ORM models
+- [x] Connector CRUD API: `/api/connectors`
+- [x] ConnectorAction CRUD API: `/api/connectors/{id}/actions`
+- [x] `ConnectorToolAdapter` (like MCPToolAdapter): Action → BaseTool; `run()` builds HTTP request → `base_url + path` → returns response; auth injection (bearer with configurable prefix, API key with custom header, basic auth) with default credential fallback from `auth_config`
+- [x] Agent model `connector_ids: JSON` field
+- [x] `_resolve_tools()` extension: load agent-bound connectors → register actions as tools
+- [x] Database migration
 
 **Frontend**
-- [ ] Connector management page (list + create/edit form)
-- [ ] Action editor (method, path, parameters schema)
-- [ ] Agent form Connector multi-select (like KB binding)
-- [ ] Tool category `"connector"` in sidebar
+- [x] Connector management page (list + create/edit form)
+- [x] Action editor (method, path, parameters schema)
+- [x] Agent form Connector multi-select (like KB binding)
+- [x] Tool category `"connector"` in sidebar
+- [x] Per-auth-type config UI (bearer token prefix + default token, API key header name + default key, basic auth username/password)
 
 **Validation**: GitHub Connector (PAT bearer auth) → list_repos / get_issue → bind to Agent → use in conversation.
 
@@ -189,6 +190,11 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 **Validation**:
 1. GitHub: two users with separate PATs → same Connector → each sees own repos → 403 passthrough on no permission
 2. Feishu Connector: docs/messages/calendar APIs → user connects via Feishu app credentials → chat queries own Feishu docs and messages
+3. Confirmation Gate: Agent attempts POST to GitHub → user sees confirmation dialog → approve/reject → result returned
+
+**Safety**
+- [ ] **Confirmation Gate**: Write operations (POST/PUT/DELETE) require user confirmation before execution; SSE event `confirmation_required`; configurable per-action (some reads may also need confirmation for sensitive data)
+- [ ] **Dry-run Mode**: Preview operation effects without actual execution
 
 #### v0.6.3 — AI-Assisted Connector Builder
 
@@ -223,13 +229,12 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 - [ ] **Connector Versioning**: Track changes, support rollback
 - [ ] **Official Connector Library**: GitHub, Feishu, DingTalk and other preset connectors
 - [ ] **MCP Server Export**: Generate standalone FastMCP Server code from Connector; users can run independently or fork
-- [ ] **Confirmation Gate**: Write operations (POST/PUT/DELETE) require user confirmation before execution; SSE event `confirmation_required`
-- [ ] **Dry-run Mode**: Preview operation effects without actual execution
 
-### v0.8 -- Database Connector & Message Push
+### v0.8 -- Database Connector, Message Push & Access Control
 
-> *"Not just APIs — databases and message push too"*
+> *"Not just APIs — databases, notifications, and who can do what"*
 
+**Connector Types**
 - [ ] **Database Connector Type**:
   - Support PostgreSQL, MySQL (asyncpg / aiomysql)
   - Schema introspection: AI browses table structure, suggests useful queries
@@ -239,7 +244,12 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
   - Send results to DingTalk / Feishu / WeCom / Slack / email / webhook
   - Templated message formatting
   - Can serve as Agent's "output channel"
-- [ ] **Operation Audit Log**: Every tool call recorded (timestamp, user, Connector, Action, params, result)
+
+**Access Control & Governance**
+- [ ] **RBAC (Role-Based Access Control)**: Roles (admin / editor / viewer) with granular permissions on agents, connectors, and knowledge bases; platform admin can manage users and roles; replaces current flat JWT auth with hierarchical access model
+- [ ] **Operation Audit Log**: Every tool call recorded (timestamp, user, Connector, Action, params, result); filterable audit trail UI in admin panel
+
+**Reference Implementation**
 - [ ] **Zhihe Contract System Reference Connector**: First official business connector — search / detail / compare / timeline / statistics
 
 ### v0.9 -- Sandbox Hardening + Observability
@@ -255,6 +265,7 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 **Observability**
 - [ ] **OpenTelemetry Tracing**: Full-chain tracing for LLM calls, tool execution, and Connector invocations
 - [ ] **Cost Dashboard**: Token usage aggregation by user / project / agent / model
+- [ ] **Connector Analytics**: Per-connector call volume, error rate, p95 latency, uptime tracking; surface unhealthy connectors and usage trends
 - [ ] **Circuit Breaker**: Connector connection circuit breaker with graceful degradation
 - [ ] **Health Check**: `/api/health` endpoint (LLM + Connector + vector store connectivity)
 - [ ] **Execution Replay**: Complete execution trace replay for debugging and auditing
@@ -264,21 +275,20 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 
 > *"Enterprise-ready"*
 
+**Connector Ecosystem**
 - [ ] **AI Connector Generation**: Upload Swagger/OpenAPI spec → AI auto-generates complete Connector (auth, Actions, tests)
 - [ ] **Connector Marketplace**: In-platform connector market — search, install, rate
 - [ ] **Plugin System**: Pip-installable Connector packages with entry-point auto-registration
+
+**Enterprise Operations**
 - [ ] **Admin Dashboard**: Audit logs, Connector management, health monitoring, usage/cost analytics
-- [ ] **Multi-Agent Orchestration** *(inspired by Claude Code Teams)*:
-  - [ ] Agent Pool: Dynamic agent lifecycle — spawn on demand, shut down when done; each agent runs isolated ReAct loop with its own context window
-  - [ ] Task Graph: `blockedBy` / `blocks` dependency edges between tasks; orchestrator dispatches newly-unblocked tasks as predecessors complete (dynamic DAG over message-passing)
-  - [ ] Leader / Worker roles: Leader decomposes plan into tasks, assigns to Workers, monitors progress, re-assigns on failure
-  - [ ] Inter-Agent Messaging: Direct messages + broadcast; Workers report results back to Leader
-  - [ ] Graceful shutdown: Leader sends shutdown requests, Workers confirm or reject
-  - [ ] Token economics awareness: Track per-agent token cost; expose total cost as `N agents × per-agent tokens`
-- [ ] **Scheduled Jobs**: Cron triggers, webhook triggers
+- [ ] **Scheduled Jobs**: Cron triggers, webhook triggers — run agents on schedule or in response to external events
+- [ ] **Batch Execution**: Run an agent against multiple inputs in one job (e.g., review 100 contracts, audit 50 invoices); progress tracking, partial failure handling, result aggregation
 - [ ] **Enterprise Security**: Data encryption, IP whitelisting, SOC2 audit logging
 - [ ] **PostgreSQL**: Optional for large-scale deployments
 - [ ] **i18n**: Chinese / English
+
+**Embeddable Delivery**
 - [ ] **Embeddable Widget**: Lightweight JS bundle (<100KB), inject via `<script>` tag into host pages
 - [ ] **Page Context Injection**: Read current context from host page (contract ID, page URL, DOM selector)
 - [ ] **iframe / Standalone URL Mode**: Authenticated standalone access for embedding
@@ -321,14 +331,22 @@ Platform (multi-tenant)
 | -- | -- | **New** v0.7 Embeddable UI | Sidecar delivery mode |
 | -- | -- | **New** v0.8 Declarative Connector | Standardization at scale |
 | v0.6–v1.0 | System Adapter → Connector Platform | **Restructured** | Adapter SDK evolved into Connector entity model; per-user credentials; AI Builder; Sandbox Hardening moved to v0.9; Embeddable UI moved to v1.0 |
+| v1.0 | Multi-Agent Orchestration | **Moved** to Consider | LLM providers building natively (OpenAI Swarm, Claude Teams, A2A); competing is not sustainable |
+| Backlog | Semantic Memory Store, Memory Lifecycle | **Moved** to Consider | Context windows growing rapidly; providers adding native memory features |
 
 ### Backlog
 
 > Items deprioritized from earlier versions. May be revisited when relevant.
 
 - [ ] **Conversation Summary Memory**: Automatic rolling summaries that persist across long sessions; hybrid window + summary strategy *(deprioritized from v0.5 — largely overlaps with LLM Compact)*
-- [ ] **Semantic Memory Store**: Cross-conversation knowledge extraction and retrieval; agent remembers facts/preferences across sessions via embedding-based lookup
-- [ ] **Memory Lifecycle**: TTL-based expiry, importance scoring, explicit forget/remember commands
+
+### Consider
+
+> Deferred indefinitely. These capabilities are increasingly being absorbed by LLM providers at the model/platform level. Building them in-house carries high risk of becoming redundant. Re-evaluate only if the landscape changes significantly.
+
+- [ ] **Multi-Agent Orchestration**: Leader/Worker agent pool, task graph with dependency edges, inter-agent messaging, graceful shutdown, token economics tracking. *Reason: LLM providers are building this natively — OpenAI Swarm, Anthropic Claude Code Teams, Google A2A protocol. The orchestration layer is commoditizing at the provider level; competing with first-party implementations is not a sustainable differentiator.*
+- [ ] **Semantic Memory Store**: Cross-conversation knowledge extraction and retrieval; agent remembers facts/preferences across sessions via embedding-based lookup. *Reason: Model context windows are growing rapidly (Gemini 2M+, Claude 200K+), reducing the need for external memory management. Meanwhile, providers are adding native memory/personalization features (ChatGPT Memory, Claude Projects). The gap that semantic memory fills is shrinking with each model generation.*
+- [ ] **Memory Lifecycle**: TTL-based expiry, importance scoring, explicit forget/remember commands. *Reason: Same as Semantic Memory Store — as models gain longer context and native memory capabilities, building a custom memory lifecycle system risks becoming redundant engineering effort.*
 
 ---
 
