@@ -1,16 +1,16 @@
 # Execution Modes
 
-## Three modes = connector count
+## Three modes
 
-FIM Agent's mode is determined by how many connectors you plug in:
+FIM Agent operates in three modes, determined by how the agent is deployed and used:
 
-| Connectors | Mode | What you get | Example |
-|------------|------|-------------|---------|
-| 0 | **Standalone** | General-purpose AI assistant | Chat, search, code execution, knowledge base Q&A |
-| 1 | **Copilot** | AI assistant for one specific system | "Finance Copilot" connected to SAP via DB connector |
-| 2+ | **Hub** | Cross-system AI orchestration | Agent queries ERP, checks OA approvals, notifies via DingTalk |
+| Mode | What it is | Delivery | Example |
+|------|-----------|----------|---------|
+| **Standalone** | General-purpose AI assistant | Portal | Chat, search, code execution, knowledge base Q&A |
+| **Copilot** | AI embedded in a host system | iframe / widget / embed | "Finance Copilot" embedded in ERP web UI |
+| **Hub** | Central cross-system orchestration | Portal / API | Agent queries ERP, checks OA approvals, notifies via DingTalk |
 
-The progression is natural: start standalone, add one connector to become a Copilot, add more to become a Hub. No migration required.
+The progression is natural: start standalone, embed into a host system as a Copilot, then set up a Hub for cross-system orchestration. The Copilot keeps running embedded; the Hub adds a central orchestration layer.
 
 ## Mode details
 
@@ -25,18 +25,20 @@ The default mode. FIM Agent works as a full-featured AI assistant:
 
 No external system access needed. Useful for general analysis, research, and code tasks.
 
-### Copilot (1 connector)
+### Copilot (embedded)
 
-Add a single connector to turn FIM Agent into a domain-specific AI assistant:
+Embed FIM Agent into a host system's web UI. The agent works alongside users in their familiar interface — no context switching required. Copilot mode can use multiple connectors (e.g., the host system's DB + a notification service).
 
 ```
-┌────────────────────┐         ┌──────────────────────┐
-│   FIM Agent        │         │   Target System      │
-│   (Copilot)        │────────►│   (ERP / CRM / OA)   │
-│                    │◄────────│                       │
-└────────────────────┘         └──────────────────────┘
-        ▲
-        │ User interacts via Portal / API
+┌────────────────────────────────────────────────┐
+│              Host System (ERP / CRM / OA)      │
+│                                                │
+│   ┌──────────────────────────┐                 │
+│   │   FIM Agent Copilot      │                 │
+│   │   (iframe / widget)      │─── Connectors ──│──► DB, API, DingTalk...
+│   └──────────────────────────┘                 │
+│                                                │
+└────────────────────────────────────────────────┘
 ```
 
 Examples:
@@ -46,9 +48,9 @@ Examples:
 
 The agent uses the same ReAct/DAG engine as Standalone mode, but now has access to real business data through the connector.
 
-### Hub (2+ connectors)
+### Hub (central orchestration)
 
-Multiple connectors enable cross-system orchestration — systems communicate *through* the agent:
+The Hub is a standalone portal (or API) that serves as the central intelligence layer. It's not embedded in any single system — instead, it connects to all of them. Users access it through the Portal UI or API.
 
 ```
             ┌──────────────────────────┐
@@ -65,17 +67,15 @@ Examples:
 
 Each connector is an independent bridge. Adding or removing one doesn't affect the others.
 
-## Delivery methods (orthogonal to modes)
+## Delivery methods
 
-How you access FIM Agent is independent of which mode you're in:
+| Delivery | Description | Typical mode |
+|----------|-------------|-------------|
+| **Portal (Web UI)** | Built-in Next.js interface | Standalone, Hub |
+| **API (headless)** | HTTP/SSE endpoints (`/api/execute`, `/api/stream`) | Hub (programmatic access) |
+| **iframe / Embed** | Injected into host system pages | Copilot |
 
-| Delivery | Description | Works with |
-|----------|-------------|------------|
-| **Portal (Web UI)** | Built-in Next.js interface | All modes |
-| **API (headless)** | HTTP/SSE endpoints (`/api/execute`, `/api/stream`) | All modes |
-| **iframe / Embed** | Inject into host system pages (planned) | Copilot & Hub |
-
-You can run a Hub through the Portal UI, or run a Copilot via pure API calls. Delivery and mode are orthogonal.
+Delivery and mode are related but not locked: you can access a Hub via API, or use a standalone agent through the Portal. But the typical pattern is Portal for Hub, embed for Copilot.
 
 ## Execution engines (internal implementation)
 

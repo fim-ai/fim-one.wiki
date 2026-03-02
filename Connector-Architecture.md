@@ -7,18 +7,25 @@
 The architecture supports two integration scales:
 
 ```
-Copilot (1 connector)                Hub (2+ connectors)
+Copilot (embedded)                  Hub (central portal)
 
-┌──────────┐      ┌─────────┐       ┌──────────┐      ┌─────────┐
-│ FIM Agent│─────►│  ERP    │       │          │─────►│  ERP    │
-└──────────┘      └─────────┘       │          │      └─────────┘
-                                    │ FIM Agent│─────►│  CRM    │
-                                    │   Hub    │      └─────────┘
-                                    │          │─────►│  OA     │
-                                    └──────────┘      └─────────┘
+┌─────────────────────────┐        ┌──────────────────────────┐
+│   Host System (ERP)     │        │                          │
+│                         │        │   FIM Agent Hub          │
+│  ┌─────────────────┐   │        │   (Portal / API)         │
+│  │  FIM Agent       │   │        │                          │
+│  │  Copilot         │───│──►DB   │───►ERP  ───►CRM          │
+│  │  (iframe/widget) │───│──►API  │───►OA   ───►DingTalk     │
+│  └─────────────────┘   │        │───►DB   ───►Custom API    │
+│                         │        │                          │
+└─────────────────────────┘        └──────────────────────────┘
 ```
 
-Same architecture, different scale. A Copilot is just a Hub with one connector.
+**Copilot** embeds into a host system's UI. Users interact with AI without leaving their familiar interface. It can use multiple connectors (host DB + notification service, etc.).
+
+**Hub** is a standalone portal that connects all systems. It's not embedded in any single system -- it's the central intelligence layer where systems meet AI.
+
+Same connector architecture, different delivery. A Copilot uses the same `ConnectorToolAdapter` as a Hub.
 
 ## Core Principle
 

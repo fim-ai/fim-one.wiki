@@ -1,6 +1,6 @@
 # Roadmap
 
-> Goal: Build an **AI-powered Connector Hub** — zero connectors = standalone assistant, one connector = Copilot, many connectors = Hub.
+> Goal: Build an **AI-powered Connector Hub** — Standalone (portal assistant), Copilot (embedded in host system), Hub (central cross-system orchestration).
 >
 > Principles: **Provider-agnostic** (no vendor lock-in), **minimal-abstraction**, **protocol-first**, **connector-first** (integration is the core value).
 
@@ -9,9 +9,9 @@
 FIM Agent is an **AI Connector Hub** that serves three progressive modes:
 
 ```
-Standalone   → Your own AI assistant (0 connectors)
-Copilot      → AI assistant for one specific system (1 connector)
-Hub          → Cross-system AI orchestration (2+ connectors)
+Standalone   → Your own AI assistant (Portal)
+Copilot      → AI embedded in a host system (iframe / widget / embed)
+Hub          → Central cross-system orchestration (Portal / API)
 ```
 
 **Hub Mode is the core differentiator.** Enterprise clients have legacy systems — ERP, CRM, OA, finance, HR — that need to talk to each other through AI:
@@ -36,8 +36,8 @@ Hub          → Cross-system AI orchestration (2+ connectors)
 
 | Step | Mode | What happens |
 |------|------|-------------|
-| Land | Copilot | Connect one system, prove value |
-| Expand | Hub | Add more connectors, unlock cross-system orchestration |
+| Land | Copilot | Embed into one system, prove value inside their UI |
+| Expand | Hub | Set up central portal, orchestrate across all systems |
 
 ## Delivery Modes (per-project)
 
