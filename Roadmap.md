@@ -1,53 +1,51 @@
 # Roadmap
 
-> Goal: Build a **provider-agnostic Agent Platform** -- from standalone AI assistant to embeddable runtime that modernizes legacy systems.
+> Goal: Build an **AI-powered Connector Hub** — zero connectors = standalone assistant, one connector = Copilot, many connectors = Hub.
 >
-> Principles: **Provider-agnostic** (no vendor lock-in), **minimal-abstraction**, **protocol-first**, **dual-mode** (standalone + embedded).
+> Principles: **Provider-agnostic** (no vendor lock-in), **minimal-abstraction**, **protocol-first**, **connector-first** (integration is the core value).
 
 ## Product Vision
 
-FIM Agent is an **AI Agent engine** that serves three progressive layers:
+FIM Agent is an **AI Connector Hub** that serves three progressive modes:
 
 ```
-Layer 1 — Self-use        : Your own AI assistant (Portal mode)
-Layer 2 — Dify alternative : Deploy as a standalone Agent platform for clients
-Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible AI infrastructure
+Standalone   → Your own AI assistant (0 connectors)
+Copilot      → AI assistant for one specific system (1 connector)
+Hub          → Cross-system AI orchestration (2+ connectors)
 ```
 
-**Layer 3 is the core differentiator.** Enterprise clients have frozen legacy systems -- ERP, CRM, OA, finance, HR -- that cannot be modified. FIM Agent bridges into these systems proactively:
+**Hub Mode is the core differentiator.** Enterprise clients have legacy systems — ERP, CRM, OA, finance, HR — that need to talk to each other through AI:
 
 ```
                         ┌───────────────────────────┐
-                        │     FIM Agent Engine       │
-                        │                           │
-                        │  Agent A: Finance Audit    │──→ DB Connector  ──→ SAP / Kingdee (金蝶) (Oracle/PG)
-                        │  Agent B: Contract Review  │──→ API Connector ──→ CRM / CLM system (REST)
-                        │  Agent C: Notification     │──→ Msg Connector ──→ DingTalk (钉钉) / Slack / Teams
-                        │  Agent D: Data Reporting   │──→ DB Connector  ──→ Business DB (MySQL/PG)
-                        │                           │
+                        │     FIM Agent Hub          │
+                        │                            │
+ ERP (SAP/Kingdee) ────│►  Agent A: Finance Audit   │───► DingTalk / Slack
+ CRM (Salesforce)  ────│►  Agent B: Contract Review  │───► Email / WeCom
+ OA (Seeyon/Weaver) ───│►  Agent C: Approval Assist  │───► Teams / Webhook
+ Custom DB (PG/MySQL) ──│►  Agent D: Data Reporting   │───► Any API
+                        │                            │
                         └──────────┬────────────────┘
                                    │
                    ┌───────────────┼───────────────┐
                    │               │               │
               Portal (UI)    API (headless)    iframe (embed)
-              standalone      sidecar mode     injected into
-              deployment      for integration  host pages
 ```
 
-**Two integration directions:**
+**GTM path: Land and Expand**
 
-| Direction | When | How |
-|-----------|------|-----|
-| **Agent → Host** (active) | Host system can't be modified (90% of cases) | Agent reads DB / calls API / pushes messages directly |
-| **Host → Agent** (passive) | Host system can be modified | Host calls FIM Agent's `/api/execute` like calling Dify |
+| Step | Mode | What happens |
+|------|------|-------------|
+| Land | Copilot | Connect one system, prove value |
+| Expand | Hub | Add more connectors, unlock cross-system orchestration |
 
 ## Delivery Modes (per-project)
 
 | Mode | Description |
 |------|-------------|
 | **Portal (Web UI)** | Platform's built-in interface (standalone assistant) |
-| **API (headless)** | Pure HTTP/SSE interface; no UI required; for sidecar and programmatic access |
-| **iframe / standalone URL** | Embed into host system pages, authenticate and operate host APIs/databases |
+| **API (headless)** | Pure HTTP/SSE interface; no UI required; for embedding and programmatic access |
+| **iframe / standalone URL** | Embed into host system pages; works with any mode |
 
 ---
 
@@ -154,6 +152,7 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 
 **Portal UX**
 - [x] **Dark / Light / System Theme**: `next-themes` provider with system-preference detection, manual toggle (Appearance settings page), and full component theming across DAG visualization, playground, connectors, and KB pages; light-mode logo variant
+- [x] **Suggested Follow-ups**: After agent completes (ReAct/DAG), fast LLM generates 2-3 follow-up questions displayed as clickable chips below the answer; click to auto-submit as new query; ephemeral — not persisted to DB, disappears on page refresh
 
 #### v0.6.1 — Connector Entity & Manual Builder (shipped)
 
@@ -274,6 +273,9 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 - [ ] **Execution Replay**: Complete execution trace replay for debugging and auditing
 - [ ] **Docker Compose**: API + SQLite + optional Langfuse, production-ready
 
+**i18n**
+- [ ] **Chinese / English**: Frontend + backend error messages; locale auto-detection + manual switch
+
 ### v1.0 -- Enterprise & Scale
 
 > *"Enterprise-ready"*
@@ -289,7 +291,6 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 - [ ] **Batch Execution**: Run an agent against multiple inputs in one job (e.g., review 100 contracts, audit 50 invoices); progress tracking, partial failure handling, result aggregation
 - [ ] **Enterprise Security**: Data encryption, IP whitelisting, SOC2 audit logging
 - [ ] **PostgreSQL**: Optional for large-scale deployments
-- [ ] **i18n**: Chinese / English
 
 **Embeddable Delivery**
 - [ ] **Embeddable Widget**: Lightweight JS bundle (<100KB), inject via `<script>` tag into host pages
@@ -311,7 +312,7 @@ Layer 3 — Sidecar engine  : Embed into enterprise legacy systems as invisible 
 ```
 Platform (multi-tenant)
 ├── Tenant A (Manufacturing)
-│   ├── Project 1: SAP Finance Sidecar      [connector: db(oracle) + msg(dingtalk)]
+│   ├── Project 1: SAP Finance Copilot      [connector: db(oracle) + msg(dingtalk)]
 │   ├── Project 2: OA Approval Assistant     [connector: api(seeyon) + built-in tools]
 │   └── Project 3: General AI Assistant      [tools: search, browser, code]
 ├── Tenant B (Tech Company)
@@ -331,9 +332,9 @@ Platform (multi-tenant)
 | v0.8 Observability | Tracing, cost, monitoring | **Moved** to v0.9 | Connector features take priority |
 | v0.9 Workflow Engine | Dify-style visual orchestration | **Removed** | Not pursuing Dify parity |
 | -- | -- | **New** v0.6 System Connector | Core differentiator |
-| -- | -- | **New** v0.7 Embeddable UI | Sidecar delivery mode |
+| -- | -- | **New** v0.7 Embeddable UI | Embedded delivery mode |
 | -- | -- | **New** v0.8 Declarative Connector | Standardization at scale |
-| v0.6–v1.0 | System Adapter → Connector Platform | **Restructured** | Adapter SDK evolved into Connector entity model; per-user credentials; AI Builder; Sandbox Hardening moved to v0.9; Embeddable UI moved to v1.0 |
+| v0.6–v1.0 | System Adapter → Connector Platform | **Restructured** | governance layer evolved into Connector entity model; per-user credentials; AI Builder; Sandbox Hardening moved to v0.9; Embeddable UI moved to v1.0 |
 | v1.0 | Multi-Agent Orchestration | **Moved** to Consider | LLM providers building natively (OpenAI Swarm, Claude Teams, A2A); competing is not sustainable |
 | Backlog | Semantic Memory Store, Memory Lifecycle | **Moved** to Consider | Context windows growing rapidly; providers adding native memory features |
 
