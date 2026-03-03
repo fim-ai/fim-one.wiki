@@ -127,8 +127,6 @@ Hub          → Central cross-system orchestration (Portal / API)
 - [x] **Chunk-Level CRUD**: View, edit, and delete individual chunks within a knowledge base document; inline chunk editor with content preview
 - [x] **KB Detail Page**: Dedicated knowledge base detail page with document table and chunk browser; navigate from KB list to full document/chunk management
 - [x] **Markdown Document Creation**: Create markdown documents directly from the KB UI; content authored in-browser and ingested into the knowledge base
-- [x] **KB Document Retry**: Failed document ingestion can be retried; frontend shows retry button with error tooltip on failed documents
-- [x] **Chunk Search & Filter**: Text search/filter for chunks within the KB chunk drawer
 
 **Conversation Management**
 - [x] **Conversation Starring & Pinning**: Star/pin important conversations for quick access; starred conversations surface to the top of the sidebar
@@ -148,9 +146,12 @@ Hub          → Central cross-system orchestration (Portal / API)
 > **Architecture**: Virtual Connector model — definitions stored in DB, runtime HTTP/SQL proxy (no MCP protocol overhead), export to standalone MCP Server for distribution/fork.
 
 **Portal UX**
-- [x] **Dark / Light / System Theme**: `next-themes` provider with system-preference detection, manual toggle (Appearance settings page), and full component theming across DAG visualization, playground, connectors, and KB pages; light-mode logo variant
-- [x] **Suggested Follow-ups**: After agent completes (ReAct/DAG), fast LLM generates 2-3 follow-up questions displayed as clickable chips below the answer; click to auto-submit as new query; ephemeral — not persisted to DB, disappears on page refresh
-- [x] **Conversational Interrupt**: Send messages while the agent is running — injected at the next iteration boundary; input box switches to inject mode during execution with Stop button; messages persist for history replay
+- [x] **Dark / Light / System Theme**: `next-themes` provider with system-preference detection, manual toggle (Appearance settings page), and full component theming
+- [x] **Suggested Follow-ups**: Fast LLM generates 2-3 follow-up questions as clickable chips after agent completes
+- [x] **Conversational Interrupt**: Send messages while agent is running; inject mode with Stop button; messages persist for replay
+- [x] **DAG Interrupt Skip**: Skip running/pending DAG steps during conversational interrupt
+- [x] **MarkItDown Integration**: DOCX/XLSX/PPTX document loading via MarkItDown library
+- [x] **Env-Driven Execution Limits**: Configurable `MAX_REACT_ITERATIONS` and `MAX_DAG_STEPS` via environment variables
 
 #### v0.6.1 — Connector Entity & Manual Builder (shipped)
 
@@ -159,6 +160,10 @@ Hub          → Central cross-system orchestration (Portal / API)
 - [x] **Agent Connector Binding**: Bind connectors to agents (like KB binding); agent resolves connector actions as tools at runtime
 - [x] **Connector Management UI**: Connector list, create/edit form, action editor (method, path, parameters), per-auth-type config
 - [x] **Agent Form Connector Selector**: Multi-select connector binding in agent configuration form
+- [x] **Connector Smart Truncation**: JSON-aware response truncation with env-configurable array item limit and character limit
+- [x] **KB Document Retry**: Failed document ingestion can be retried; frontend retry button with error tooltip
+- [x] **Chunk Search & Filter**: Text search/filter for chunks within the KB chunk drawer
+- [x] **Observation JSON Highlighting**: Auto-detect and syntax-highlight JSON in tool output
 
 **Validation**: GitHub Connector (PAT bearer auth) → list_repos / get_issue → bind to Agent → use in conversation.
 
