@@ -368,7 +368,8 @@ Hub          → Central cross-system orchestration (Portal / API)
 - [ ] **Docker Compose**: API + SQLite + optional Langfuse, production-ready
 
 **i18n**
-- [ ] **Chinese / English**: Frontend + backend error messages; locale auto-detection + manual switch
+- [x] **User Language Preference**: `preferred_language` backend setting with language directive injection across all LLM interactions
+- [ ] **Frontend i18n**: `next-intl` integration with en/zh translation files; locale driven by `preferred_language` (auto mode falls back to `navigator.language`); all UI text externalized
 
 ### v1.1 -- Enterprise & Scale
 
