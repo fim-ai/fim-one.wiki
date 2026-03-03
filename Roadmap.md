@@ -132,6 +132,9 @@ Hub          → Central cross-system orchestration (Portal / API)
 - [x] **Chunk-Level CRUD**: View, edit, and delete individual chunks within a knowledge base document; inline chunk editor with content preview
 - [x] **KB Detail Page**: Dedicated knowledge base detail page with document table and chunk browser; navigate from KB list to full document/chunk management
 - [x] **Markdown Document Creation**: Create markdown documents directly from the KB UI; content authored in-browser and ingested into the knowledge base
+- [x] **KB Document Retry**: Failed document ingestion can be retried via `POST /{kb_id}/documents/{doc_id}/retry` endpoint; frontend shows retry button with error tooltip on failed documents
+- [x] **Chunk Search & Filter**: Text search/filter for chunks within the KB chunk drawer; query parameter on `list_chunks` API for server-side filtering
+- [x] **LanceDB Schema Migration**: Auto-migration for missing schema columns in LanceDB vector store; handles schema evolution gracefully without manual intervention
 
 **Conversation Management**
 - [x] **Conversation Starring & Pinning**: Star/pin important conversations for quick access; starred conversations surface to the top of the sidebar
@@ -153,6 +156,7 @@ Hub          → Central cross-system orchestration (Portal / API)
 **Portal UX**
 - [x] **Dark / Light / System Theme**: `next-themes` provider with system-preference detection, manual toggle (Appearance settings page), and full component theming across DAG visualization, playground, connectors, and KB pages; light-mode logo variant
 - [x] **Suggested Follow-ups**: After agent completes (ReAct/DAG), fast LLM generates 2-3 follow-up questions displayed as clickable chips below the answer; click to auto-submit as new query; ephemeral — not persisted to DB, disappears on page refresh
+- [x] **Conversational Interrupt**: Send messages while the agent is running — injected at the next iteration boundary without interrupting execution. Backend async queue per conversation; ReAct drains between iterations (JSON mode) or after tool results (native mode); DAG drains between phases. Messages persist as `message_type="inject"` for history replay. Frontend: input box switches to inject mode during execution (Send = inject, empty + click = Stop); optimistic UI with SSE confirmation and recall support
 
 #### v0.6.1 — Connector Entity & Manual Builder (shipped)
 
@@ -192,11 +196,6 @@ Hub          → Central cross-system orchestration (Portal / API)
 **Validation**:
 1. GitHub: two users with separate PATs → same Connector → each sees own repos → 403 passthrough on no permission
 2. Feishu Connector: docs/messages/calendar APIs → user connects via Feishu app credentials → chat queries own Feishu docs and messages
-3. Confirmation Gate: Agent attempts POST to GitHub → user sees confirmation dialog → approve/reject → result returned
-
-**Safety**
-- [ ] **Confirmation Gate**: Write operations (POST/PUT/DELETE) require user confirmation before execution; SSE event `confirmation_required`; configurable per-action (some reads may also need confirmation for sensitive data)
-- [ ] **Dry-run Mode**: Preview operation effects without actual execution
 
 #### v0.6.3 — AI-Assisted Connector Builder
 
@@ -218,23 +217,52 @@ Hub          → Central cross-system orchestration (Portal / API)
 - **CRM / Contracts** (Salesforce, custom PG): Agent reads contract clauses via API Connector, performs risk analysis, generates review opinions
 - **Business DB** (MySQL / PG): Agent scans for anomalies via DB Connector, generates alerts, notifies responsible parties via Teams / WeCom (企微) / email
 
-### v0.7 -- Connector Distribution & OAuth
+### v0.7 -- SaaS Runtime & Provider Abstraction
 
-> *"Build once, distribute to many"*
+> *"Secure execution and pluggable services for multi-tenant deployment"*
+>
+> SaaS deployment means untrusted code from multiple users runs on shared infrastructure. The in-process python_exec sandbox (module blocklist + timeout) is a critical security gap — container-level or microVM isolation is required. Meanwhile, hardcoded service providers (Jina Search/Fetch) must become pluggable for global availability and provider flexibility.
 
+**Sandbox Execution Backend**
+- [ ] **Code Execution Sandbox**: Replace in-process `exec()` with container/microVM isolation for SaaS deployment; each execution runs in an isolated environment with its own filesystem and network stack; configurable backend via `CODE_EXEC_BACKEND` env var (`local` for self-hosted backward compatibility, `e2b` for SaaS via E2B Python SDK); `local` mode retains current in-process sandbox for zero-dependency self-hosted deployments
+- [ ] **Sandbox Lifecycle Management**: Sandbox pooling and reuse within a conversation session; idle timeout and cleanup; resource limits (CPU, memory, execution time) configurable per agent
+- [ ] **Shell Exec Sandboxing**: Route `shell_exec` tool through the same sandbox backend; SaaS mode executes shell commands inside sandbox, not on host
+- [ ] **Multi-Language Execution**: Sandbox kernels support Python, JavaScript, TypeScript, Bash; expose language selection in code execution tool (extend beyond Python-only)
+
+**Service Provider Abstraction**
+- [ ] **Web Search Adapter**: `BaseWebSearch` protocol with pluggable implementations — Jina Search (default, free tier), Tavily, Google Custom Search, Brave Search; configured via `SEARCH_PROVIDER` + provider-specific env vars; graceful fallback chain
+- [ ] **Web Fetch Adapter**: `BaseWebFetch` protocol — Jina Reader (default), self-hosted httpx + html2text fallback; configured via `FETCH_PROVIDER` env var
+- [ ] **Reranker Providers**: Add Cohere Reranker and OpenAI-compatible reranker implementations alongside existing Jina; configured via `RERANKER_PROVIDER` env var; `BaseReranker` interface already exists, only new implementations needed
+
+### v0.8 -- Organization, Connector Distribution & OAuth
+
+> *"Who uses what — then distribute everywhere"*
+>
+> Organization is the foundation for enterprise deployment. Admin configures connectors, agents, and knowledge bases, then publishes to org members. Combined with connector distribution and OAuth, this version makes FIM Agent deployable to enterprise teams — like OpenAI / Anthropic Console's org model.
+
+**Organization & Resource Sharing**
+- [ ] **Organization Model**: Org CRUD (create, rename, delete); member invite (email or invite link) and remove; two roles — **admin** (full configuration: create/edit/publish connectors, agents, KBs, manage members) and **member** (use published resources, manage own conversations and credentials). Replaces current flat JWT auth with org-scoped access.
+- [ ] **Resource Visibility**: Connector / Agent / KB gain `org_id` + `visibility` field (`personal` | `org-shared`). Admin publishes resources to org; members see org-shared resources alongside their personal ones. Published resources are read-only for members (use, not edit).
+- [ ] **KB Tags**: Tag-based categorization for knowledge bases; org members can filter/discover KBs by tag (e.g., "contract", "finance", "HR", "regulations"); tags managed by admin, displayed as filterable chips in KB list
+- [ ] **Frontend — Organization Management**: Org settings page (name, logo, invite link), member list with role badges, invite flow, resource publish/unpublish toggle on Connector/Agent/KB detail pages; org switcher in top nav (for users in multiple orgs)
+
+**Connector Distribution**
 - [ ] **Connector Export/Import**: Export JSON/YAML (without credentials), others can import
 - [ ] **Fork Mechanism**: Create a copy from a published Connector, freely modify actions
-- [ ] **OAuth 2.0 Support**:
-  - OAuth configuration (client_id, client_secret, auth_url, token_url, scopes)
-  - User clicks "Connect" → OAuth authorization page → callback → store refresh_token
-  - Automatic token refresh (silent refresh before expiry)
 - [ ] **Connector Versioning**: Track changes, support rollback
 - [ ] **Official Connector Library**: GitHub, Lark, Slack and other preset connectors
 - [ ] **MCP Server Export**: Generate standalone FastMCP Server code from Connector; users can run independently or fork
 
-### v0.8 -- Database Connector, Message Push & Access Control
+**OAuth 2.0**
+- [ ] **OAuth 2.0 Support**:
+  - OAuth configuration (client_id, client_secret, auth_url, token_url, scopes)
+  - User clicks "Connect" → OAuth authorization page → callback → store refresh_token
+  - Automatic token refresh (silent refresh before expiry)
+  - Works with Organization: admin configures OAuth app credentials at org level, each member authorizes individually
 
-> *"Not just APIs — databases, notifications, and who can do what"*
+### v0.9 -- Database Connector, Message Push & Governance
+
+> *"Not just APIs — databases, notifications, and operational safety"*
 
 **Connector Types**
 - [ ] **Database Connector Type**:
@@ -247,22 +275,94 @@ Hub          → Central cross-system orchestration (Portal / API)
   - Templated message formatting
   - Can serve as Agent's "output channel"
 
-**Access Control & Governance**
-- [ ] **RBAC (Role-Based Access Control)**: Roles (admin / editor / viewer) with granular permissions on agents, connectors, and knowledge bases; platform admin can manage users and roles; replaces current flat JWT auth with hierarchical access model
+**Governance**
 - [ ] **Operation Audit Log**: Every tool call recorded (timestamp, user, Connector, Action, params, result); filterable audit trail UI in admin panel
+- [ ] **Confirmation Gate**: User confirmation before connector write operations and cross-connector actions. Especially critical in Hub mode where connectors communicate through the platform (e.g., Agent reads from CRM → writes to ERP → sends notification via Lark — each write hop should be user-confirmed). Four-option permission model inspired by Claude Code:
+  - **Allow once**: approve this specific operation
+  - **Allow always for this action**: auto-approve future calls to the same connector action (persisted per user)
+  - **Deny once**: reject this specific operation
+  - **Deny always for this action**: auto-reject future calls to the same connector action
+  - SSE event `confirmation_required` with operation details (connector, action, method, URL, params preview)
+  - Configurable per action: `requires_confirmation: true/false` (default true for POST/PUT/DELETE, false for GET)
+  - Dry-run mode (optional): preview operation effects without actual execution
 
 **Reference Implementation**
 - [ ] **Zhihe Contract System Reference Connector**: First official business connector — search / detail / compare / timeline / statistics
 
-### v0.9 -- Sandbox Hardening + Observability
+**Planning & Execution Intelligence**
 
-> *"Production-ready"*
+- [ ] **Plan Preview (DAG only)**:
+  After DAGPlanner generates the full execution plan, present it to the user as an editable step list **before any execution begins**.
+  User can: approve as-is, reorder steps, add/remove steps, modify tool/KB bindings per step, inject constraints (e.g., "skip step 2", "step 3 must use the contract regulations KB").
+  Primary controllability mechanism — user sees the entire plan before anything runs.
+  Configurable per agent: `plan_review: true/false` (default false for backward compatibility).
 
-**Sandbox Hardening**
-- [ ] **Per-User Virtual Environment**: Each conversation spawns an isolated Python venv; user code executes via subprocess in the venv, not the host interpreter; prevents cross-session state leakage and module pollution
-- [ ] **Resource Limits**: CPU time and memory caps via `resource.setrlimit()` (Unix) for both Python exec and shell exec; prevents OOM and infinite-loop DoS
-- [ ] **File I/O Sandboxing**: Replace whitelisted `open()` in python_exec with path-validated wrapper; all file access confined to conversation sandbox directory
-- [ ] **Shell Exec Allowlist Mode**: Optional switch from command blocklist (regex-bypassable) to strict allowlist (`curl`, `grep`, `jq`, `awk`, `sed`, etc.); defense-in-depth against variable expansion / command substitution bypass
+- [ ] **Soft Gate (DAG + ReAct)**:
+  Intelligent, zero-config gating — the agent **autonomously pauses when uncertain** and asks the user for guidance. No manual gate schema or per-step configuration needed; the only setting is a global confidence threshold.
+
+  **How it works:**
+  - During execution, whenever the agent faces an ambiguous decision (which tool to use, which KB to query, which approach to take), it evaluates confidence across candidate options
+  - If max confidence < threshold (default 0.5, configurable per agent), the agent pauses and presents candidates as a single-select gate via SSE event `gate_required`
+  - Frontend renders options with confidence percentages and a countdown timer
+  - If user selects an option → inject into context and continue
+  - If user doesn't respond within timeout (default 30s, configurable) → auto-select the highest-confidence option and continue
+  - Works in both DAG (planner-level and step-level uncertainty) and ReAct (tool selection and parameter uncertainty)
+
+  **Example scenarios:**
+  - ReAct: Agent bound to 3 KBs, unsure which to query → presents KB options with relevance scores
+  - ReAct: Agent unsure whether to use `web_search` or `kb_retrieve` → presents tool options
+  - DAG: Planner unsure whether to split into 2 or 3 steps → presents plan alternatives
+  - DAG step: Step-level ReAct agent encounters same tool/KB ambiguity as standalone ReAct
+
+  **Relationship to other gates (all in v0.9):**
+  - Confirmation Gate: **hardcoded safety** — connector write operations require user permission (allow once / allow always / deny)
+  - Plan Preview: **explicit user review** — user opts in to review every DAG plan before execution
+  - Soft Gate: **intelligent safety net** — agent self-triggers only when uncertain, zero config overhead
+
+  **Implementation:**
+  - SSE event `gate_required` with `{type: "soft_gate", options: [...], confidence: [...], timeout: 30}`
+  - User response via POST `/api/chat/{id}/gate_response`
+  - Agent config: `soft_gate_threshold: float` (default 0.5), `soft_gate_timeout: int` (default 30s)
+  - No changes to DAG schema or tool bindings — Soft Gate is an execution-time behavior, not a configuration-time concept
+
+### v1.0 -- Blueprint Mode & Production Hardening
+
+> *"A familiar visual shell for enterprise clients, then harden for production"*
+>
+> Enterprise clients accustomed to Dify-style visual workflows need a controllable, auditable execution model before adopting AI agents. Blueprint Mode provides the static pipeline shell — drag-and-drop nodes, per-node KB/tool/prompt binding, IF/ELSE branching — while the agent handles dynamic reasoning within each node's scope. Combined with observability and production hardening, this version makes FIM Agent enterprise-deployable.
+
+**Blueprint Mode (Static Pipeline + Dynamic Execution)**
+
+- [ ] **Visual Pipeline Builder**: Lightweight drag-and-drop editor for defining static execution pipelines — a Dify-equivalent visual workflow that enterprise clients can adopt without fear of uncontrollable AI behavior:
+  - Canvas with draggable nodes and connectable edges
+  - Node types: Action (tool/agent execution), Gate (guided HITL dialog from v0.8), Condition (if-else branching), Start/End
+  - Per-node configuration: tool set binding, KB scope (which knowledge bases this node can access), system prompt / instruction template, model override, token budget
+  - Conditional branches: rule-based (field value matching) or LLM-evaluated (confidence-based routing)
+  - Pipeline saved as versioned JSON template; one template can be bound to multiple agents
+
+- [ ] **Execution Model — Three Progressive Phases**:
+
+  **Phase 1 — Fully Static (Dify-equivalent, ship first)**:
+  Pure static planning + pure static execution. No agent reasoning inside nodes — each node runs a **fixed prompt template** against a designated LLM, with deterministic input/output wiring between nodes. This is the baseline for enterprise clients migrating from Dify:
+  - Each node has a fixed prompt template with `{{variable}}` placeholders filled from upstream node outputs
+  - KB retrieval nodes query explicitly bound knowledge bases with fixed retrieval parameters (top_k, threshold) — no agent decision-making
+  - Tool call nodes invoke a single pre-configured tool with static parameters — no tool selection
+  - Conditional branches evaluate deterministic rules (field value matching, threshold comparison)
+  - Execution is fully reproducible: same input → same node sequence → same output (modulo LLM non-determinism)
+  - No Soft Gate needed (nothing is uncertain — everything is pre-configured)
+  - Essentially a Dify workflow runtime with FIM Agent's connector and KB infrastructure
+
+  **Phase 2 — Semi-dynamic (agent-assisted nodes)**:
+  Selected nodes upgrade from fixed prompt templates to agent-mode execution — the node scope (tool set, KB whitelist, token budget) is still statically defined, but within those boundaries the agent can reason, select tools, and iterate. Non-critical nodes remain fully static. Soft Gate (v0.8) activates for agent-mode nodes to handle uncertainty.
+
+  **Phase 3 — Fully dynamic (no blueprint)**:
+  No static pipeline — pure DAGPlanner generates and executes the plan autonomously. This is the current default behavior, suitable for advanced users comfortable with AI-driven execution.
+
+- [ ] **Template Library**: Pre-built pipeline templates for common enterprise scenarios:
+  - Contract Review: document parsing → clause extraction → risk analysis → review report
+  - Finance Reconciliation: data collection → variance comparison → anomaly flagging → report generation
+  - Approval Assist: application parsing → rule matching → recommendation generation → notification push
+  - Templates are forkable — clients can copy and customize
 
 **Observability**
 - [ ] **OpenTelemetry Tracing**: Full-chain tracing for LLM calls, tool execution, and Connector invocations
@@ -276,7 +376,7 @@ Hub          → Central cross-system orchestration (Portal / API)
 **i18n**
 - [ ] **Chinese / English**: Frontend + backend error messages; locale auto-detection + manual switch
 
-### v1.0 -- Enterprise & Scale
+### v1.1 -- Enterprise & Scale
 
 > *"Enterprise-ready"*
 
@@ -304,50 +404,47 @@ Hub          → Central cross-system orchestration (Portal / API)
 | Level | Version | Approach |
 |-------|---------|----------|
 | **Level 1** | v0.6 | Manual/AI-created Connector, DB storage, runtime HTTP proxy |
-| **Level 2** | v0.7 | Export/Import + Fork, MCP Server export |
-| **Level 3** | v1.0 | Upload OpenAPI spec, AI auto-generates complete Connector |
+| **Level 2** | v0.8 | Export/Import + Fork, MCP Server export |
+| **Level 3** | v1.1 | Upload OpenAPI spec, AI auto-generates complete Connector |
 
 ## Multi-Tenant Model
 
 ```
-Platform (multi-tenant)
-├── Tenant A (Manufacturing)
-│   ├── Project 1: SAP Finance Copilot      [connector: db(oracle) + msg(lark)]
-│   ├── Project 2: OA Approval Assistant     [connector: api(seeyon) + built-in tools]
-│   └── Project 3: General AI Assistant      [tools: search, browser, code]
-├── Tenant B (Tech Company)
-│   ├── Project 1: Salesforce CRM Agent      [connector: api(salesforce) + msg(slack)]
-│   └── Project 2: Internal Knowledge Agent  [tools: rag + built-in + MCP]
+Platform
+├── Organization A (Manufacturing Company)
+│   ├── Admin: configures connectors, agents, KBs
+│   ├── Members: use published resources with own credentials
+│   ├── Connectors (org-shared):
+│   │   ├── SAP ERP (db connector)
+│   │   ├── Seeyon OA (api connector)
+│   │   └── Lark (msg connector, OAuth)
+│   ├── Agents (org-shared):
+│   │   ├── Finance Copilot        [connector: sap + lark]
+│   │   ├── OA Approval Assistant   [connector: seeyon + built-in tools]
+│   │   └── General AI Assistant    [tools: search, browser, code]
+│   └── Knowledge Bases (org-shared, tagged):
+│       ├── Contract Regulations    [tags: contract, legal]
+│       ├── Finance Policies        [tags: finance, audit]
+│       └── Employee Handbook       [tags: HR, onboarding]
+├── Organization B (Tech Company)
+│   ├── Connectors: Salesforce (api), Slack (msg, OAuth)
+│   ├── Agents: CRM Agent, Internal Knowledge Agent
+│   └── Knowledge Bases: Product Docs, API Reference
 ```
-
-## Migration from Old Roadmap
-
-| Old Version | Old Content | Disposition | Rationale |
-|-------------|-------------|-------------|-----------|
-| v0.3 Tool Ecosystem | Built-in tools, MCP | **Kept** at v0.3 | Universal tools are the foundation |
-| v0.4 RAG | Vector store, doc loaders | **Moved** to v0.5 | Platform foundation comes first |
-| v0.5 Agent Builder | Visual agent creation | **Simplified** -> v0.4 Project/Agent management | Code + config over drag-and-drop |
-| v0.6 Multi-Agent + HITL | Nested agents, approval gates | **Split** | HITL -> v0.7; Multi-Agent -> v1.0 |
-| v0.7 Production Platform | User management, persistence | **Moved earlier** to v0.4 | Platform basics needed sooner |
-| v0.8 Observability | Tracing, cost, monitoring | **Moved** to v0.9 | Connector features take priority |
-| v0.9 Workflow Engine | Dify-style visual orchestration | **Removed** | Not pursuing Dify parity |
-| -- | -- | **New** v0.6 System Connector | Core differentiator |
-| -- | -- | **New** v0.7 Embeddable UI | Embedded delivery mode |
-| -- | -- | **New** v0.8 Declarative Connector | Standardization at scale |
-| v0.6–v1.0 | System Adapter → Connector Platform | **Restructured** | governance layer evolved into Connector entity model; per-user credentials; AI Builder; Sandbox Hardening moved to v0.9; Embeddable UI moved to v1.0 |
-| v1.0 | Multi-Agent Orchestration | **Moved** to Consider | LLM providers building natively (OpenAI Swarm, Claude Teams, A2A); competing is not sustainable |
-| Backlog | Semantic Memory Store, Memory Lifecycle | **Moved** to Consider | Context windows growing rapidly; providers adding native memory features |
-
-### Backlog
-
-> Items deprioritized from earlier versions. May be revisited when relevant.
-
-- [ ] **Conversation Summary Memory**: Automatic rolling summaries that persist across long sessions; hybrid window + summary strategy *(deprioritized from v0.5 — largely overlaps with LLM Compact)*
 
 ### Consider
 
-> Deferred indefinitely. These capabilities are increasingly being absorbed by LLM providers at the model/platform level. Building them in-house carries high risk of becoming redundant. Re-evaluate only if the landscape changes significantly.
+> Items deferred from version roadmap. Priority labels indicate likelihood of future promotion.
 
+**P2 — Worth building if the product direction supports it**
+
+- [ ] **Cost-Aware Request Routing**: Skip full Agent loop for simple queries that pattern matching can resolve; local rule-based handling to reduce LLM cost. Inspired by Ruflo's 3-Tier routing (local transform → fast model → full model). *Deferred because: the LLM call IS the core product; fast_llm + ModelRegistry already handle cost optimization; pattern-matchable queries are rare in the Connector Hub use case. Re-evaluate when request volume scales up.*
+- [ ] **Advanced KB Routing Strategy**: Multi-layer knowledge base selection beyond basic node-level binding. L1: static `kb_scope` per step (whitelist within agent's `kb_ids`); L2: priority hints with trigger conditions (e.g., "prefer contract regulations KB when legal clauses are involved"); L3: optional agent dynamic selection within whitelist for large KB pools (>5). *Deferred because: basic node-level KB binding in Blueprint Mode (v1.0) covers the primary enterprise use case. Advanced routing adds value only when KB pools are large and diverse enough to warrant automated selection. Re-evaluate after Blueprint Mode ships and real usage patterns emerge.*
+- [ ] **Dify Workflow Migration**: Import Dify workflow export JSON and map to FIM Agent Blueprint templates — node type mapping (LLM → Action, Knowledge Retrieval → Action with KB scope, Code → python_exec, HTTP Request → connector, IF/ELSE → Condition), KB mapping wizard, variable mapping, migration report with clean/approximate/unsupported classification. *Deferred because: Blueprint Mode already serves as a Dify replacement for new pipelines. Migration tooling only matters when clients have a significant existing Dify workflow investment they refuse to rebuild. Build on demand when a concrete client migration project materializes.*
+
+**P3 — Deferred indefinitely; being absorbed by LLM providers or already solved**
+
+- [ ] **Conversation Summary Memory**: Automatic rolling summaries that persist across long sessions; hybrid window + summary strategy. *Reason: Largely overlaps with LLM Compact (shipped in v0.5). The compact mechanism already summarizes old turns via fast LLM; a separate summary memory adds marginal value.*
 - [ ] **Multi-Agent Orchestration**: Leader/Worker agent pool, task graph with dependency edges, inter-agent messaging, graceful shutdown, token economics tracking. *Reason: LLM providers are building this natively — OpenAI Swarm, Anthropic Claude Code Teams, Google A2A protocol. The orchestration layer is commoditizing at the provider level; competing with first-party implementations is not a sustainable differentiator.*
 - [ ] **Semantic Memory Store**: Cross-conversation knowledge extraction and retrieval; agent remembers facts/preferences across sessions via embedding-based lookup. *Reason: Model context windows are growing rapidly (Gemini 2M+, Claude 200K+), reducing the need for external memory management. Meanwhile, providers are adding native memory/personalization features (ChatGPT Memory, Claude Projects). The gap that semantic memory fills is shrinking with each model generation.*
 - [ ] **Memory Lifecycle**: TTL-based expiry, importance scoring, explicit forget/remember commands. *Reason: Same as Semantic Memory Store — as models gain longer context and native memory capabilities, building a custom memory lifecycle system risks becoming redundant engineering effort.*
