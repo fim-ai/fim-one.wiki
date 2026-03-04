@@ -152,6 +152,7 @@ Hub          → Central cross-system orchestration (Portal / API)
 - [x] **DAG Interrupt Skip**: Skip running/pending DAG steps during conversational interrupt
 - [x] **MarkItDown Integration**: DOCX/XLSX/PPTX document loading via MarkItDown library
 - [x] **Env-Driven Execution Limits**: Configurable `MAX_REACT_ITERATIONS` and `MAX_DAG_STEPS` via environment variables
+- [x] **First-Run Admin Setup Wizard**: When the database has no users, `/login` redirects to `/setup` for initial admin account creation; `/setup` permanently redirects to `/login` once the admin exists
 
 #### v0.6.1 — Connector Entity & Manual Builder (shipped)
 
@@ -460,6 +461,10 @@ Platform
 ### Consider
 
 > Items deferred from version roadmap. Priority labels indicate likelihood of future promotion.
+
+**P1 — Strong fit with product direction; revisit when bandwidth allows**
+
+- [ ] **Browser Automation**: Playwright-based browser control — navigate, click, fill forms, take screenshots, extract text, evaluate JS, manage sessions. Enables agents to interact with login-gated websites, JavaScript-rendered pages, and multi-step web workflows. Screenshots stream inline as execution audit trail. *Architecture choice: implement as built-in tool suite (10+ granular tools matching competitor parity) or expose via MCP Playwright server (zero backend dependency). Built-in approach gives deeper DAG integration and screenshot-in-step-output UX; MCP approach keeps core lean. Revisit when the use case (web automation vs. API-first Connector Hub) becomes clearer from user demand.*
 
 **P2 — Worth building if the product direction supports it**
 
