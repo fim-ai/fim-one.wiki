@@ -52,6 +52,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 - **ThinkingCard Layout**: Icon moved from circular wrapper into inline Badge; removed excess left padding
 
 ### Fixed
+- **DAG Early Stop**: Explicitly cancel all in-flight DAG step tasks when user hits Stop, preventing orphaned LLM calls and tool executions
 - **Async Concurrency Hardening**: Added `asyncio.Lock` to `InterruptQueue` and `UsageSummary` aggregation; converted `DbMemory` to async-with sessions; re-raised `CancelledError` instead of suppressing; narrowed exception handling; bounded SSE queues to `maxsize=1000`; added `step_timeout` to `DAGExecutor`
 - IME composition handling in chat input (Chinese/Japanese input no longer triggers premature submit)
 - Playground scroll behavior and inject animation timing
