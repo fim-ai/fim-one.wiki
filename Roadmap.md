@@ -234,6 +234,14 @@ Hub          → Central cross-system orchestration (Portal / API)
 - [x] **Local Pre-Fill Install**: Local (stdio) servers close the Hub dialog and pre-fill MCPServerDialog with `npx @smithery/cli@latest run {qualifiedName}` args
 - [x] **Browse Hub Button**: Added to the MCP Servers tab header in `/tools` page, left of the existing "Add Server" button
 
+#### v0.6.7 — System Model Config Management (shipped)
+
+- [x] **ModelConfig Fields**: `max_output_tokens`, `context_size`, and `role` added to `ModelConfig` ORM and schemas; migrations `e5g7h9i1j234` + `f6h8j0k2l345`
+- [x] **Role-Based LLM Slots**: `role: "general" | "fast" | null` on `ModelConfig`; system configs use `user_id=NULL`; `_unset_role()` enforces single-active per role; `get_system_llm_by_role()`, `get_effective_llm()`, `get_effective_fast_llm()` in `deps.py`
+- [x] **Full Priority Chain Wired**: General — DB `role=general` → ENV; Fast — DB `role=fast` → DB `role=general` → ENV; agent `model_config_id` override at top; both ReAct and DAG endpoints use DB-resolved LLMs
+- [x] **Model Provider Management UI**: Settings → Models with General/Fast role slot cards (RoleSlot + AssignRoleDialog); provider list with Brain/Zap role badges; ProviderDialog includes Role selector; `modelApi.setRole()` in frontend
+- [x] **Agent Model Selector**: Agent settings form exposes Model dropdown; stored as `model_config_json.model_config_id`
+
 ---
 
 ### v0.7 -- SaaS Runtime & Provider Abstraction
@@ -244,14 +252,14 @@ Hub          → Central cross-system orchestration (Portal / API)
 
 **Sandbox Execution Backend**
 - [x] **Code Execution Sandbox**: Pluggable `SandboxBackend` Protocol with `LocalBackend` (in-process, zero dependencies) and `DockerBackend` (OS-level isolation via Docker containers — `--network=none`, `--memory=256m`, `--cpus=0.5`); configured via `CODE_EXEC_BACKEND=local|docker`; `DOCKER_PYTHON_IMAGE`, `DOCKER_NODE_IMAGE`, `DOCKER_SHELL_IMAGE` to override default images
-- [ ] **Sandbox Lifecycle Management**: Sandbox pooling and reuse within a conversation session; idle timeout and cleanup; resource limits (CPU, memory, execution time) configurable per agent
+- [x] **Sandbox Lifecycle Management**: Resource limits (CPU, memory, execution timeout) configurable per agent via `sandbox_config` JSON on Agent model; global defaults via `DOCKER_MEMORY`, `DOCKER_CPUS`, `SANDBOX_TIMEOUT` env vars; per-agent overrides flow through `discover_builtin_tools(sandbox_config=...)` → exec tools → `DockerBackend`; `LocalBackend` ignores limits (in-process). Container pooling/reuse deferred to future.
 - [x] **Shell Exec Sandboxing**: `shell_exec` routes through the sandbox backend; Docker mode executes shell commands inside an isolated container, not on the host
 - [x] **Multi-Language Execution**: `node_exec` tool adds JavaScript/Node.js execution (local: `node -e`; Docker: `node:20-slim`); Python and shell already covered; TypeScript planned
 
 **Service Provider Abstraction**
-- [ ] **Web Search Adapter**: `BaseWebSearch` protocol with pluggable implementations — Jina Search (default, free tier), Tavily, Google Custom Search, Brave Search; configured via `SEARCH_PROVIDER` + provider-specific env vars; graceful fallback chain
-- [ ] **Web Fetch Adapter**: `BaseWebFetch` protocol — Jina Reader (default), self-hosted httpx + html2text fallback; configured via `FETCH_PROVIDER` env var
-- [ ] **Reranker Providers**: Add Cohere Reranker and OpenAI-compatible reranker implementations alongside existing Jina; configured via `RERANKER_PROVIDER` env var; `BaseReranker` interface already exists, only new implementations needed
+- [x] **Web Search Adapter**: `BaseWebSearch` protocol with pluggable implementations — Jina Search (default, free tier), Tavily, Brave Search; configured via `WEB_SEARCH_PROVIDER` env var; graceful fallback chain
+- [x] **Web Fetch Adapter**: `BaseWebFetch` protocol — Jina Reader (default), self-hosted httpx + html2text fallback; configured via `WEB_FETCH_PROVIDER` env var
+- [x] **Reranker Providers**: Add Cohere Reranker and OpenAI-compatible reranker implementations alongside existing Jina; configured via `RERANKER_PROVIDER` env var; `BaseReranker` interface already exists, only new implementations needed
 
 ### v0.8 -- Organization, Connector Distribution & OAuth
 
@@ -298,6 +306,14 @@ Hub          → Central cross-system orchestration (Portal / API)
   - User clicks "Connect" → OAuth authorization page → callback → store refresh_token
   - Automatic token refresh (silent refresh before expiry)
   - Works with Organization: admin configures OAuth app credentials at org level, each member authorizes individually
+
+**Conversation Channels**
+
+> *"Bring agents into messaging apps — users talk to your agent from where they already are"*
+
+- [ ] **Channel Adapter Architecture**: `channels/` module with `BaseChannel` abstraction; single webhook router `POST /webhooks/{channel}`; channels are code-defined (not DB-driven), credentials stored in env/DB; startup auto-registers webhooks for configured channels
+- [ ] **Telegram Channel**: Configure bot token via env (`TELEGRAM_BOT_TOKEN`); private chat only (group messages ignored); inline keyboard agent picker on `/start` — lists all published agents; per-user session tracks selected agent; typing indicator (`sendChatAction`) during processing; full ReAct/DAG execution on backend, only final answer delivered to user
+- [ ] **Feishu Bot Channel**: Feishu app webhook (`FEISHU_APP_ID` / `FEISHU_APP_SECRET`); private message + group @mention; agent picker via `/agents` slash command; leverages Feishu Connector for API tool calls — same agent can both receive Feishu messages and call Feishu APIs
 
 ### v0.9 -- Database Connector, Message Push & Governance
 

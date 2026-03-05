@@ -7,6 +7,13 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 ## [Unreleased]
 
 ### Added
+- **System Model Config Management**: Admin configures LLM providers in Settings → Models tab; `ModelConfig` extended with `max_output_tokens`, `context_size`, and `role` (`"general" | "fast" | null`) fields; migrations `e5g7h9i1j234` and `f6h8j0k2l345`
+- **Role-Based LLM Slots**: Settings → Models shows two pinned slot cards (General / Fast); assigning a provider to a role sets `user_id=NULL` (system-level) and single-active constraint via `_unset_role()`
+- **Full LLM Priority Chain**: General slot — `get_effective_llm()`: DB `role=general` → ENV; Fast slot — `get_effective_fast_llm()`: DB `role=fast` → DB `role=general` → ENV; agent pinned config (`model_config_id`) takes highest priority; all wired in both ReAct and DAG endpoints
+- **Agent Model Selector**: Agent settings form exposes a Model dropdown listing all configured system LLM providers; selection stored as `model_config_json.model_config_id`
+
+- **Write-First Script Execution**: All sandbox backends now write code to a named file in `exec_dir/` before executing — `script_{uuid8}.py` / `.js`; `SandboxResult` carries `script_path`; `python_exec` and `node_exec` tools prepend `[Script: <name>]` so agents can reference the file with `file_ops` and re-run it; Docker backend mounts exec_dir as `/workspace` and executes the file (no more stdin pipe); Local Node switches from `node -e` to `node file.js`
+
 - **Docker Sandbox Backend**: `CODE_EXEC_BACKEND=docker` routes `python_exec`, `node_exec`, and `shell_exec` through Docker containers with `--network=none`, `--memory=256m`, `--cpus=0.5` for OS-level isolation; volume-mounts an exec_dir per run; `DOCKER_PYTHON_IMAGE`, `DOCKER_NODE_IMAGE`, `DOCKER_SHELL_IMAGE` env vars to override default images
 - **`node_exec` Tool**: JavaScript/Node.js code execution; local mode runs `node -e`; Docker mode uses `node:20-slim` container; category `computation`, auto-discovered via `discover_builtin_tools()`
 - **Pluggable `SandboxBackend` Protocol**: `core/tool/sandbox/` module — `SandboxResult`, `SandboxBackend` Protocol, `LocalBackend`, `DockerBackend` implementations; `get_sandbox_backend()` factory reads `CODE_EXEC_BACKEND` env var; `python_exec` and `shell_exec` delegate to the selected backend; 18 new tests
@@ -15,7 +22,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 - **CohereReranker**: New `core/reranker/cohere.py` — Cohere Rerank API v2 with retry; selectable via `RERANKER_PROVIDER=cohere` or `COHERE_API_KEY` auto-detect
 - **OpenAIReranker**: New `core/reranker/openai.py` — bi-encoder cosine similarity using any OpenAI-compatible embedding endpoint; fallback when cross-encoder rerankers are unavailable; selectable via `RERANKER_PROVIDER=openai`
 
+### Fixed
+- **DAG planning spinner persists after abort**: Removed `stepMap.size > 0` guard from the abort cleanup block in `useDagSteps` so `currentPhase` is reset to `null` even when stopped during the planning phase before any steps arrive
+- **SSE HTTP errors silently ignored**: Migrated `useSSE` from `EventSource` to `fetch` + `ReadableStream`; HTTP 4xx/5xx errors now surface as toast messages; `isError` state lets the playground correctly mark a run as stopped/failed
+- **Settings flash-and-disappear feedback**: Replaced `setTimeout`-based inline success text with `toast.success` / `toast.error` across AccountSettings and GeneralSettings (OAuth bind, email, password, instructions)
+- **Sidebar mode icon always visible**: DAG/ReAct mode icons now only appear on row hover; added Zap icon for ReAct conversations
+
 ### Changed
+- **env file structure**: Reorganized `example.env` and `.env` into logical sections (LLM → Web Tools → RAG → Code Execution → Connectors → Platform → OAuth); provider selectors now appear before their API keys; replaced version-tagged headers (`v0.4`, `v0.5`) with clean `──` section separators
 - **WebSearchTool / WebFetchTool**: Refactored to delegate to `get_web_searcher()` / `get_web_fetcher()` factories; identical public interface — zero breaking changes
 - **get_reranker()**: Widened return type to `BaseReranker | None`; supports `RERANKER_PROVIDER` env var for selecting jina / cohere / openai backends
 
