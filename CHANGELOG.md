@@ -7,6 +7,14 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 ## [Unreleased]
 
 ### Added
+- **Disable Public Registration**: Admins can toggle public self-registration on/off from Admin Panel → Settings tab; setting persists in a new `system_settings` DB table; `POST /api/auth/register` enforces the setting (first user bootstrap always allowed); login page hides the Register tab when disabled; public `GET /api/auth/registration-status` endpoint lets the frontend check without authentication
+
+- **Image Generation Tool** (`generate_image`): Built-in tool powered by Google Imagen 3 via the Gemini API; returns a markdown image link that renders inline in chat; requires `IMAGE_GEN_API_KEY` (Google AI Studio key); `IMAGE_GEN_MODEL` defaults to `gemini-3.1-flash-image-preview`; supports aspect ratios 1:1 / 16:9 / 9:16 / 4:3 / 3:4; images are stored per-conversation under `uploads/conversations/{id}/` and cleaned up when the conversation is deleted; Next.js proxies `/uploads/*` to FastAPI so images render correctly in the chat UI
+- **Tool Availability System**: `BaseTool.availability()` hook lets any tool declare itself unavailable with a user-facing reason (e.g. missing API key); `ToolRegistry.to_catalog()` now includes `available` + `unavailable_reason` fields; `to_openai_tools()` automatically excludes unavailable tools so the LLM never attempts to call an unconfigured tool
+- **Tool Catalog Grayed-Out State**: Unavailable tools appear in the Built-in Tools page with a lock icon and reduced opacity; the card body shows the configuration hint instead of the description; available tools are unaffected
+- **`media` Tool Category**: New category for media-generation tools with a pink Image icon in the catalog
+- **Uploads Dir Always Mounted**: `app.py` now pre-creates the uploads directory at startup and always mounts `/uploads` as a static route, fixing potential 404s for tools that write to `uploads/` on first use
+
 - **System Model Config Management**: Admin configures LLM providers in Settings → Models tab; `ModelConfig` extended with `max_output_tokens`, `context_size`, and `role` (`"general" | "fast" | null`) fields; migrations `e5g7h9i1j234` and `f6h8j0k2l345`
 - **Role-Based LLM Slots**: Settings → Models shows two pinned slot cards (General / Fast); assigning a provider to a role sets `user_id=NULL` (system-level) and single-active constraint via `_unset_role()`
 - **Full LLM Priority Chain**: General slot — `get_effective_llm()`: DB `role=general` → ENV; Fast slot — `get_effective_fast_llm()`: DB `role=fast` → DB `role=general` → ENV; agent pinned config (`model_config_id`) takes highest priority; all wired in both ReAct and DAG endpoints
@@ -27,6 +35,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 - **SSE HTTP errors silently ignored**: Migrated `useSSE` from `EventSource` to `fetch` + `ReadableStream`; HTTP 4xx/5xx errors now surface as toast messages; `isError` state lets the playground correctly mark a run as stopped/failed
 - **Settings flash-and-disappear feedback**: Replaced `setTimeout`-based inline success text with `toast.success` / `toast.error` across AccountSettings and GeneralSettings (OAuth bind, email, password, instructions)
 - **Sidebar mode icon always visible**: DAG/ReAct mode icons now only appear on row hover; added Zap icon for ReAct conversations
+- **Reranker silent crash when Jina key absent**: `get_reranker()` now returns `None` when `RERANKER_PROVIDER=jina` is set but `JINA_API_KEY` is missing; reranking is silently skipped rather than creating a broken reranker that fails at call time
+- **Playground history user icon**: History turns now show user initials (first char of display_name / username) instead of a generic User icon
 
 ### Changed
 - **env file structure**: Reorganized `example.env` and `.env` into logical sections (LLM → Web Tools → RAG → Code Execution → Connectors → Platform → OAuth); provider selectors now appear before their API keys; replaced version-tagged headers (`v0.4`, `v0.5`) with clean `──` section separators
