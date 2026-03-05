@@ -7,8 +7,6 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 ## [Unreleased]
 
 ### Added
-- **Step-level LLM Difficulty Routing**: DAG planner now classifies each step as `"fast"` (simple deterministic tasks: lookup, format conversion, calculation) or `null` (complex reasoning/synthesis); executor routes to fast LLM or main LLM accordingly via existing `model_hint` → `ModelRegistry` chain
-- **MCP Server Active Toggle**: MCPServerCard now shows an interactive toggle switch (accessible `role=switch`) instead of a static indicator dot; enables/disables a server without editing
 - **Admin Panel**: System stats dashboard (total users, conversations, messages, tokens, agents, KBs) with recharts bar chart (14-day activity) and donut chart (model usage distribution); user management with search, pagination, create user, edit profile, reset password, toggle admin role, and enable/disable account; admin-only access via `get_current_admin` dependency
 - **Role-Based Access Control**: `is_admin` and `is_active` fields on User model; first registered user auto-promoted to admin; disabled accounts blocked from login, token refresh, and API access; `get_current_admin` FastAPI dependency for admin-only endpoints
 - **Agent Execution Mode**: Per-agent `execution_mode` field (react/dag) stored in DB; sets default mode for new conversations; frontend mode toggle (Standard/Planner) with icon and description in agent settings form
@@ -55,6 +53,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 - **Enhanced Admin Overview Stats**: Admin stats endpoint now includes KB document/chunk counts, total connector count, today's conversation count, and tokens-by-agent breakdown for the recharts dashboard
 - **Admin Connectors Tab**: New "Connectors" tab in the admin panel showing connector call metrics (total calls, success rate, avg latency, last called) alongside the existing Overview and Users tabs
 - **Tokens by Agent Chart**: Admin overview dashboard displays a tokens-by-agent bar chart for per-agent token consumption visibility
+- **Fast LLM Token Tracking**: All fast LLM calls (compact, context guard, grounding, suggestions) now record token consumption via per-request `UsageTracker`; `fast_llm_tokens` column on Conversation model with SQLite auto-migration and Alembic migration; admin dashboard pie chart shows separate "Fast LLM" slice and Total Tokens card shows secondary "Fast LLM: X.XK" line
 
 ### Changed
 - **Navigation Links**: All navigation buttons replaced with Next.js `<Link>` components for proper middle-click/Cmd+Click new-tab behavior across agent cards, connector cards, KB cards, sidebar conversations, chats page, and all "New" buttons
