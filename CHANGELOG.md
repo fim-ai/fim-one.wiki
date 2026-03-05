@@ -7,6 +7,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 ## [Unreleased]
 
 ### Added
+- **EmailSendTool recipient allowlist**: `SMTP_ALLOWED_DOMAINS` and `SMTP_ALLOWED_ADDRESSES` env vars restrict which addresses the `email_send` tool may send to; any blocked recipient returns `[Error]` without sending; both vars optional — leave unset for no restriction (not recommended for shared mailboxes)
+- **Admin: token quota per user**: `token_quota` field on `User` model; admins can cap monthly token usage per account via `PUT /api/admin/users/{id}/quota`
+- **Admin: global MCP servers**: `is_global` flag on `MCPServer` makes a server available to all users; `user_id` is now nullable for admin-managed global servers; DB migration handles column addition and table recreation for SQLite NOT NULL constraint
+- **Admin: invite codes**: New `InviteCode` model and `invite_codes` table; admins can generate single-use or multi-use codes with optional expiry and notes
 - **EmailSendTool** (`email_send`): SMTP-powered email sending; supports SSL (port 465), STARTTLS (port 587), and plain; auto-registered when `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` env vars are set; `SMTP_FROM` and `SMTP_FROM_NAME` optional; env block added to `example.env`
 - **JsonTransformTool** (`json_transform`): JMESPath-based JSON extraction and transformation; extract nested fields, filter arrays, reshape payloads; no extra dependencies
 - **TemplateRenderTool** (`template_render`): Jinja2 template rendering with variable injection; supports loops, conditionals, filters; `jinja2>=3.0` added as core dependency
