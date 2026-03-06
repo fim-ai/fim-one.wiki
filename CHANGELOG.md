@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 ## [Unreleased]
 
 ### Added
-- **i18n: auth namespace**: Migrated all hardcoded English strings in login, setup, error, not-found, and chats pages to next-intl with en/zh translations; shared strings use the `common` namespace
+- **i18n: Settings namespace** — All hardcoded English strings in the Settings area (General, Models, Account, Appearance tabs) migrated to next-intl with `settings.json` message files for English and Chinese (Simplified)
 - **Admin/Settings: invite code inactive filter**: Revoked and exhausted invite codes are hidden by default; an "N inactive" toggle button reveals them. Exhausted codes (use_count ≥ max_uses) now show an "Exhausted" badge distinct from "Revoked".
 
 ### Fixed
