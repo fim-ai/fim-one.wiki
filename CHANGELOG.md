@@ -7,10 +7,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 ## [Unreleased]
 
 ### Added
-- **i18n: Settings namespace** — All hardcoded English strings in the Settings area (General, Models, Account, Appearance tabs) migrated to next-intl with `settings.json` message files for English and Chinese (Simplified)
+- **Forgot password**: Full password-reset flow available from both the login page (unauthenticated) and Settings (authenticated). Login page: "Forgot your password?" link opens a 3-step inline flow (email → OTP → new password) via `POST /api/auth/send-forgot-code` and `POST /api/auth/forgot-password`. Settings page: "Forgot your password?" link in Change Password section uses `POST /api/auth/send-reset-code` and `POST /api/auth/reset-password` (email derived from JWT). Both share `purpose="reset_password"` OTP isolation, 60s resend countdown, auto-submit on 6th digit, and error recovery.
+- **Login animated logo**: Replaced static `<img>` logo with inline SVG using Framer Motion (`motion/react`). Entrance animation features stroke draw-in → fill fade for each path with staggered timing, spring scale/rotate on the SVG group, and letter-by-letter text reveal with spring physics. Plays once on mount.
+- **Error code infrastructure**: `AppError(HTTPException)` with structured `error_code` + `detail_args`; global exception handlers in `app.py` for `AppError`, `HTTPException` (backward-compat), and `RequestValidationError`; frontend `ApiError` extended with `errorCode`/`errorArgs`; `getErrorMessage()` utility for i18n-aware error display
+- **Error translations**: `errors.json` (en/zh) with ~60 error code translations covering auth, admin, chat, connectors, files, KB, models, agents, AI, OAuth, MCP
+- **AI result i18n**: `message_key` + `message_args` fields on `AICreateAgentResult`, `AIRefineAgentResult`, `AIActionResult`, `AICreateConnectorResult` for translated success messages
+
+### Changed
+- **Backend error responses**: All 121 `raise HTTPException(...)` across 13 API modules migrated to `raise AppError(...)` with machine-readable error codes; response format now includes `{detail, error_code, error_args}`
+- **Frontend error display**: Admin components migrated from `errMsg()` helper to `getErrorMessage(err, tError)` with `next-intl` translations; hardcoded error strings replaced with i18n keys; auth-context "Session expired" message internationalized
+- **i18n: full frontend internationalization** — migrated 500+ hardcoded English strings across 76 files to `next-intl` with cookie-based locale switching (en/zh). 11 namespaces: common, auth, layout, playground, admin, agents, connectors, kb, settings, tools, dag. Language selector in user menu sets `NEXT_LOCALE` cookie + reloads. No URL routing changes — locale stored in cookie, read server-side via `getRequestConfig` with `fs.readdirSync` auto-discovery of namespace JSON files.
+- **i18n: playground example prompts merged into i18n** — moved all hardcoded en/zh example prompts from `examples.tsx` into `messages/en|zh/playground.json` (`examples.react[]` / `examples.dag[]`). Removed local `language` state, `language`/`onLanguageChange` prop-drilling, and in-component EN/中文 switcher. Prompts now follow the global locale automatically via `t.raw()`.
 - **Admin/Settings: invite code inactive filter**: Revoked and exhausted invite codes are hidden by default; an "N inactive" toggle button reveals them. Exhausted codes (use_count ≥ max_uses) now show an "Exhausted" badge distinct from "Revoked".
 
 ### Fixed
+- **Admin audit log timestamps**: Added missing year to `formatTime()` — timestamps now display as "2026年3月7日 11:12:00" (zh) / "Mar 7, 2026, 11:12:00 AM" (en) instead of omitting the year.
 - **Auth: refresh token expiry comparison** — `refresh_token_expires_at` (SQLite naive datetime) now has `tzinfo=UTC` attached before comparing with `datetime.now(UTC)`, fixing `TypeError: can't compare offset-naive and offset-aware datetimes` in `POST /api/auth/refresh`.
 - **Replace deprecated `datetime.utcnow()`** with `datetime.now(UTC)` across auth and OAuth endpoints (S-9)
 - **Add host-execution warning to ShellExecTool**: logs a startup warning when using the local sandbox backend without OS-level isolation (S-8)
