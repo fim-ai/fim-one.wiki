@@ -356,6 +356,10 @@ Mode 3: Auth-Login Mode (planned v0.10)
 - [ ] **UI Text Externalization**: All user-facing strings extracted to locale JSON files (`messages/zh-CN.json`); components use `useTranslations()` hook. Organized by page/feature (e.g., `agent.create`, `connector.authType.bearer`, `admin.userManagement`)
 - [ ] **Locale Resolution**: Driven by user's `preferred_language` setting (already exists in backend); `auto` mode falls back to `navigator.language`; switching language does not require page reload (next-intl handles this)
 
+**Tool Artifact System**
+- [x] **Artifact Infrastructure**: `Artifact` and `ToolResult` dataclasses in tool base; `scan_new_files()` and `save_content_artifact()` utilities; tools (`template_render`, `python_exec`, `node_exec`, `shell_exec`, `generate_image`) produce `ToolResult` with artifacts; REST API for listing and downloading artifacts per conversation
+- [x] **Artifact Frontend Rendering**: `ObservationBlock` renders HTML in sandboxed iframes and markdown by content type; `ArtifactChips` for file download/preview; `DagDoneCard` and `DoneCard` artifact summaries
+
 **NOT in this version (explicit decisions — see Strategy Decisions section):**
 - ❌ Connector does NOT adopt MCP protocol internally — Connector is a no-code product, MCP is a developer protocol; they are complementary layers serving different users
 - ❌ No DB mode or Auth-Login mode yet — these are v0.10 scope; API mode must be production-quality first
@@ -622,7 +626,12 @@ ERP Connector     (read financial data)
 
 - [ ] **AI Connector Generation**: Upload Swagger/OpenAPI spec → AI auto-generates complete Connector (auth, Actions, tests)
 - [ ] **Connector Marketplace**: Searchable in-platform catalog of published connectors — browse by category, search by name/keyword, view install count, ratings, and author; one-click install into your workspace
-- [ ] **Plugin System**: Pip-installable Connector packages with entry-point auto-registration; packages include connector definitions, default auth schema, and bundled test fixtures
+- [ ] **Plugin Marketplace**: Extends the Connector Marketplace to full Plugin listings — each plugin bundles Agent + Connectors + KB + Commands + Skills into a single installable unit; free (community) and paid (ISV / service-provider) tiers; platform handles billing, usage metering, and revenue split for paid plugins; install → fill credentials → running in one step
+- [ ] **Plugin Bundle System**: Package an Agent (with its Skills/system prompt modules) + bound Connectors + KB definitions + Command templates into a single deliverable unit (`plugin.yaml` + assets); exported without credentials (auth schemas only — recipient fills credentials on import); version-stamped; designed for client delivery, white-label customization, and future marketplace listing
+  - **Skills**: reusable system prompt modules that compose into agent prompts (e.g., `code-review`, `system-design`, `incident-response`); same skill shared across multiple agents/plugins; installed skills auto-inject into the agent's effective system prompt
+  - **Commands**: slash-command templates bundled per plugin (e.g., `/review $ARGS`, `/incident $ARGS`); appear in the chat input and "Try asking..." suggestions
+  - **Delivery workflow**: `plugin.yaml` + optional KB files → import to any FIM Agent instance → fill credentials → agent + KB + connectors go live in one step; no manual wiring
+  - *(pip-installable connector packages with entry-point auto-registration deferred to v1.2 Connector SDK)*
 
 **Enterprise Operations**
 
