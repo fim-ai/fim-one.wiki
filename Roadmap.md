@@ -300,7 +300,8 @@ Mode 3: Auth-Login Mode (planned v0.10)
 - [x] **Invite Code Registration**: Three-mode registration (`open` / `invite` / `disabled`); admin generates 8-char alphanumeric codes with optional note, max-uses cap, and expiry; invite code CRUD with revoke; backward-compatible with legacy `registration_enabled` setting
 
 **Visibility & Moderation**
-- [x] **API Integration Health Dashboard**: Read-only endpoint checking env-var presence for Main LLM, Fast LLM, Embedding, Reranker, Web Search, Web Fetch, Image Generation; colored dot UI in Admin Overview
+- [x] **API Integration Health Dashboard**: Read-only endpoint checking env-var presence for Main LLM, Fast LLM, Embedding, Reranker, Web Search, Web Fetch, Image Generation, SMTP; dedicated Health tab with grouped status cards, per-item `impact` field showing affected features, and amber warnings for unconfigured integrations
+- [x] **SMTP-Aware Auth Feature Gating**: Server-side validation prevents enabling email verification without SMTP configured (400 error); admin settings toggle disabled when SMTP unavailable; "Forgot Password" hidden in account settings when SMTP not configured; `smtp_configured` flag in admin settings response
 - [x] **Conversation Moderation**: Admin can list all users' conversations (paginated, searchable by user or title) and delete any conversation with cascade (messages + uploads); audit logged
 - [x] **Storage Management**: Per-user disk usage summary (file count + bytes); clear a user's upload directory; clean orphaned conversation upload dirs for deleted conversations; audit logged
 
