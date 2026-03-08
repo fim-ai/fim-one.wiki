@@ -8,6 +8,28 @@ cp example.env .env
 
 ---
 
+## Frontend (Local Dev Only)
+
+The frontend has a separate env file **only for local development**: `frontend/.env.local`.
+
+> **This file is NOT used in Docker.** Inside the Docker container, Next.js proxies `/api/*` to the Python backend internally (port 8000 is container-internal), so no frontend env file is needed.
+
+For local dev, the defaults work out of the box — you do **not** need to create `frontend/.env.local` unless your backend runs on a non-default port.
+
+To override, copy the example:
+
+```bash
+cp frontend/example.env.local frontend/.env.local
+```
+
+| Variable | Default | Description |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` *(auto)* | Backend URL the **browser** uses for direct API calls (OAuth redirects, streaming). Auto-detected from `window.location` if unset — only override if your backend runs on a non-standard port locally. |
+
+> **Build-time note**: `NEXT_PUBLIC_*` variables are baked into the JS bundle at `pnpm build` time. Changing them at runtime (e.g. via root `.env`) has no effect — this is why they live in `frontend/.env.local` for local dev only.
+
+---
+
 ## LLM
 
 | Variable | Required | Default | Description |
@@ -158,7 +180,7 @@ When both `CLIENT_ID` and `CLIENT_SECRET` are set for a provider, the login page
 | `GOOGLE_CLIENT_SECRET` | No | — | Google OAuth client secret |
 | `FRONTEND_URL` | **Prod** | `http://localhost:3000` | Where the browser lands after OAuth completes. Must be set in production (e.g. `https://yourdomain.com`) |
 | `API_BASE_URL` | **Prod** | `http://localhost:8000` | Externally reachable backend URL, used to build OAuth callback URLs. Must be set in production |
-| `NEXT_PUBLIC_API_URL` | **Prod** | *(auto-detected as `<hostname>:8000`)* | Browser-side API base URL for OAuth redirects. **Must be set in production** — without it the browser constructs the wrong port. Set to the same value as `API_BASE_URL` |
+| `NEXT_PUBLIC_API_URL` | **Prod** | *(auto-detected as `<hostname>:8000`)* | Browser-side API base URL for OAuth redirects. **This is a frontend build-time variable** — set it in `frontend/.env.local` for local dev, or pass it as a Docker build arg for custom production deployments. Auto-detection works for standard reverse-proxy setups (port 80/443). |
 
 > **Prod** = optional locally (defaults work), but **required for any internet-facing deployment**.
 
