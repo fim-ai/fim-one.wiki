@@ -148,10 +148,25 @@ Auto-registers the `email_send` built-in tool when `SMTP_HOST`, `SMTP_USER`, and
 
 ## OAuth (Optional)
 
+When both `CLIENT_ID` and `CLIENT_SECRET` are set for a provider, the login page automatically shows the corresponding OAuth button.
+
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `GITHUB_CLIENT_ID` | No | — | GitHub OAuth App client ID |
+| `GITHUB_CLIENT_ID` | No | — | GitHub OAuth App client ID. Create at [github.com/settings/developers](https://github.com/settings/developers) → OAuth Apps |
 | `GITHUB_CLIENT_SECRET` | No | — | GitHub OAuth App client secret |
-| `GOOGLE_CLIENT_ID` | No | — | Google OAuth client ID |
+| `GOOGLE_CLIENT_ID` | No | — | Google OAuth client ID. Create at [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials) |
 | `GOOGLE_CLIENT_SECRET` | No | — | Google OAuth client secret |
-| `FRONTEND_URL` | No | `http://localhost:3000` | Frontend URL for OAuth callback redirect |
+| `FRONTEND_URL` | **Prod** | `http://localhost:3000` | Where the browser lands after OAuth completes. Must be set in production (e.g. `https://yourdomain.com`) |
+| `API_BASE_URL` | **Prod** | `http://localhost:8000` | Externally reachable backend URL, used to build OAuth callback URLs. Must be set in production |
+| `NEXT_PUBLIC_API_URL` | **Prod** | *(auto-detected as `<hostname>:8000`)* | Browser-side API base URL for OAuth redirects. **Must be set in production** — without it the browser constructs the wrong port. Set to the same value as `API_BASE_URL` |
+
+> **Prod** = optional locally (defaults work), but **required for any internet-facing deployment**.
+
+### OAuth Callback URLs to register with each provider
+
+The backend constructs callback URLs as: `{API_BASE_URL}/api/auth/oauth/{provider}/callback`
+
+| Provider | Callback URL to register |
+|----------|--------------------------|
+| GitHub | `https://yourdomain.com/api/auth/oauth/github/callback` |
+| Google | `https://yourdomain.com/api/auth/oauth/google/callback` |
