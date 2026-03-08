@@ -6,6 +6,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 
 ## [Unreleased]
 
+### Changed
+- **Roadmap: Replace Plan Preview with Intent Wizard (v0.10)**: Removed the "Plan Preview" concept (post-plan DAG confirmation) and replaced it with "Intent Wizard" — a wizard-style structured Q&A that runs *before* planning begins. The three-gate model for v0.10 is now Intent Wizard (pre-plan info gathering) + Soft Gate (mid-execution uncertainty) + Confirmation Gate (write-op safety). Intent Wizard supports single-select, multi-select, and free-text steps; ambiguity detection uses the fast LLM; user completes all steps in one submission before the planner runs.
+
 ### Security
 - **CRIT-1: Python sandbox hardening**: `python_exec` tool now uses whitelist-based imports (only safe standard library modules allowed) and replaces built-in `open()` with a sandboxed version that blocks writes to sensitive paths; prevents arbitrary code execution via unrestricted imports
 - **CRIT-2: SSRF protection for ConnectorToolAdapter**: Outbound HTTP requests from connector actions now pass through SSRF validation, blocking requests to private/internal IP ranges (RFC 1918, link-local, loopback) and resolving hostnames before connecting
@@ -53,6 +56,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 - **Admin/Settings: invite code inactive filter**: Revoked and exhausted invite codes are hidden by default; an "N inactive" toggle button reveals them. Exhausted codes (use_count ≥ max_uses) now show an "Exhausted" badge distinct from "Revoked".
 
 ### Fixed
+- **Chat auto-scroll: snap to result top on stream complete**: When streaming finishes, the viewport now scrolls to show the **top** of the assistant's answer block instead of the absolute bottom — prevents users from seeing only the tail of a tall result and having to scroll back up. "New updates" button also scrolls to the result top rather than the very bottom. Implemented via `data-live-output` anchor + `isRunning` transition effect with double-rAF for layout stability.
 - **Generated image preview broken**: `generate_image` tool now outputs artifact API URLs (`/api/conversations/{id}/artifacts/{aid}`) instead of unserved `/uploads/…` paths; `ClickableImage` in the markdown renderer fetches artifact URLs with Bearer token auth and converts to blob URLs; lightbox download button also uses authenticated fetch instead of plain `<a href>`.
 - **Admin audit log timestamps**: Added missing year to `formatTime()` — timestamps now display as "2026年3月7日 11:12:00" (zh) / "Mar 7, 2026, 11:12:00 AM" (en) instead of omitting the year.
 - **Auth: refresh token expiry comparison** — `refresh_token_expires_at` (SQLite naive datetime) now has `tzinfo=UTC` attached before comparing with `datetime.now(UTC)`, fixing `TypeError: can't compare offset-naive and offset-aware datetimes` in `POST /api/auth/refresh`.
