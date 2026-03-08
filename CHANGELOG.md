@@ -16,6 +16,11 @@ Format follows [Keep a Changelog](https://keepachangelog.com/). Versions corresp
 - **UI: `formatTokens` utility**: New formatting helper for displaying token counts with locale-aware number formatting
 - **UI: `Checkbox` and `FadeIn` components**: New shadcn-style checkbox and fade-in animation wrapper components
 
+### Fixed
+- **Docker i18n broken**: Copy `messages/` directory into standalone output and add `outputFileTracingIncludes` so next-intl can discover locale JSON files at runtime
+- **Docker startup race condition**: Add API readiness wait loop (Python socket poll) in entrypoint before starting Next.js, preventing `e.map is not a function` SSR errors
+- **Docker source code exposure**: Compile `.py` → `.pyc` with `compileall -b` and delete source files (except migrations/) to protect IP in distributed images
+
 ### Changed
 - **README Quick Start restructured**: Docker (recommended), Local Development, and Production Deployment sections
 - **pnpm upgraded from v6 to v9**: lockfile regenerated (v9 format)
