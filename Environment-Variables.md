@@ -6,6 +6,18 @@ All configuration is done via `.env`. Copy `example.env` and fill in your values
 cp example.env .env
 ```
 
+## Configuration Levels
+
+Each integration has a configuration level indicating its importance:
+
+| Level | Meaning | Behavior when not configured |
+|-------|---------|------------------------------|
+| **Required** | Core system dependency | System will error — chat and primary functions will not work |
+| **Recommended** | Significant feature enabler | Graceful degradation — the feature is visibly unavailable but the system runs |
+| **Optional** | Enhancement capability | Transparent degradation — system works fine, capability simply not present |
+
+> **Note**: Admin-configured models (Admin → Models page) can substitute for LLM environment variables. The health check considers both sources.
+
 ---
 
 ## Frontend (Local Dev Only)
@@ -30,7 +42,7 @@ echo 'NEXT_PUBLIC_API_URL=http://localhost:9000' > frontend/.env.local
 
 ---
 
-## LLM
+## LLM <sup>Required</sup>
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -44,7 +56,7 @@ echo 'NEXT_PUBLIC_API_URL=http://localhost:9000' > frontend/.env.local
 | `FAST_LLM_CONTEXT_SIZE` | No | *(falls back to `LLM_CONTEXT_SIZE`)* | Context window size for the fast LLM |
 | `FAST_LLM_MAX_OUTPUT_TOKENS` | No | *(falls back to `LLM_MAX_OUTPUT_TOKENS`)* | Max output tokens per call for the fast LLM |
 
-> DB model config (Settings → Models) takes priority over these ENV vars when set.
+> **Resolution order**: User Preference → Admin Models (DB) → ENV Fallback. If an admin model with role "General" is configured in Admin → Models, these ENV vars serve as fallback only. The health check considers both sources.
 
 ---
 
@@ -60,7 +72,7 @@ echo 'NEXT_PUBLIC_API_URL=http://localhost:9000' > frontend/.env.local
 
 ---
 
-## Web Tools
+## Web Tools <sup>Optional</sup>
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -72,7 +84,7 @@ echo 'NEXT_PUBLIC_API_URL=http://localhost:9000' > frontend/.env.local
 
 ---
 
-## RAG & Knowledge Base
+## RAG & Knowledge Base <sup>Recommended</sup>
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -86,6 +98,8 @@ echo 'NEXT_PUBLIC_API_URL=http://localhost:9000' > frontend/.env.local
 | `COHERE_API_KEY` | No | — | Cohere API key (auto-selects Cohere reranker when set) |
 | `COHERE_RERANKER_MODEL` | No | `rerank-multilingual-v3.0` | Cohere reranker model |
 | `VECTOR_STORE_DIR` | No | `./data/vector_store` | Directory for LanceDB vector store data |
+
+> Embedding is **recommended** for knowledge base features. Reranker is **optional** — search works without it using fusion scoring.
 
 ---
 
@@ -116,7 +130,7 @@ Size limits for files produced by tool execution (code execution, template rende
 
 ---
 
-## Image Generation
+## Image Generation <sup>Optional</sup>
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
@@ -127,7 +141,7 @@ Size limits for files produced by tool execution (code execution, template rende
 
 ---
 
-## Email (SMTP)
+## Email (SMTP) <sup>Recommended</sup>
 
 Auto-registers the `email_send` built-in tool when `SMTP_HOST`, `SMTP_USER`, and `SMTP_PASS` are all set.
 
@@ -178,6 +192,10 @@ When both `CLIENT_ID` and `CLIENT_SECRET` are set for a provider, the login page
 | `GITHUB_CLIENT_SECRET` | No | — | GitHub OAuth App client secret |
 | `GOOGLE_CLIENT_ID` | No | — | Google OAuth client ID. Create at [console.cloud.google.com/apis/credentials](https://console.cloud.google.com/apis/credentials) |
 | `GOOGLE_CLIENT_SECRET` | No | — | Google OAuth client secret |
+| `DISCORD_CLIENT_ID` | No | — | Discord OAuth2 client ID. Create at [discord.com/developers](https://discord.com/developers/applications) |
+| `DISCORD_CLIENT_SECRET` | No | — | Discord OAuth2 client secret |
+| `FEISHU_APP_ID` | No | — | Feishu (Lark) App ID. Create at [open.feishu.cn](https://open.feishu.cn/app). Requires `contact:user.email:readonly` permission |
+| `FEISHU_APP_SECRET` | No | — | Feishu (Lark) App Secret |
 | `FRONTEND_URL` | **Prod** | `http://localhost:3000` | Where the browser lands after OAuth completes. Must be set in production (e.g. `https://yourdomain.com`) |
 | `API_BASE_URL` | **Prod** | `http://localhost:8000` | Externally reachable backend URL, used to build OAuth callback URLs. Must be set in production |
 | `NEXT_PUBLIC_API_URL` | **Prod** | *(auto-detected as `<hostname>:8000`)* | Browser-side API base URL for OAuth redirects. **This is a frontend build-time variable** — set it in `frontend/.env.local` for local dev, or pass it as a Docker build arg for custom production deployments. Auto-detection works for standard reverse-proxy setups (port 80/443). |
@@ -192,3 +210,4 @@ The backend constructs callback URLs as: `{API_BASE_URL}/api/auth/oauth/{provide
 |----------|--------------------------|
 | GitHub | `https://yourdomain.com/api/auth/oauth/github/callback` |
 | Google | `https://yourdomain.com/api/auth/oauth/google/callback` |
+| Discord | `https://yourdomain.com/api/auth/oauth/discord/callback` |
