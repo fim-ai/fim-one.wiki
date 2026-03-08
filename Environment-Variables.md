@@ -16,10 +16,10 @@ The frontend has a separate env file **only for local development**: `frontend/.
 
 For local dev, the defaults work out of the box — you do **not** need to create `frontend/.env.local` unless your backend runs on a non-default port.
 
-To override, copy the example:
+If you need to override, create `frontend/.env.local` manually:
 
 ```bash
-cp frontend/example.env.local frontend/.env.local
+echo 'NEXT_PUBLIC_API_URL=http://localhost:9000' > frontend/.env.local
 ```
 
 | Variable | Default | Description |
